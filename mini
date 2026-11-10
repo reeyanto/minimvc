@@ -115,7 +115,25 @@ switch ($type) {
             $tableName = strtolower($matches[1]) . 's';
         }
 
-        $code = "<?php\nuse MiniMvc\Core\Migration;\n\nclass {$name} extends Migration {\n    public function up(): void {\n        \$sql = "CREATE TABLE IF NOT EXISTS {$tableName} (\n            id INT AUTO_INCREMENT PRIMARY KEY,\n            name VARCHAR(255) NOT NULL,\n            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP\n        ) ENGINE=InnoDB;";\n        \$this->db->exec(\$sql);\n    }\n\n    public function down(): void {\n        \$this->db->exec("DROP TABLE IF EXISTS {$tableName};");\n    }\n}\n";
+        $code = <<<EOT
+<?php
+use MiniMvc\Core\Migration;
+
+class {$name} extends Migration {
+    public function up(): void {
+        \$sql = "CREATE TABLE IF NOT EXISTS {$tableName} (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(255) NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB;";
+        \$this->db->exec(\$sql);
+    }
+
+    public function down(): void {
+        \$this->db->exec("DROP TABLE IF EXISTS {$tableName};");
+    }
+}
+EOT;
         file_put_contents($file, $code);
         echo "✅ Migration [$name] created successfully at database/migrations/{$fileName}\n";
         break;

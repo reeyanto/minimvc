@@ -21,6 +21,51 @@
 
 ---
 
+## Panduan Instalasi
+
+Ikuti langkah-langkah berikut untuk menginstal dan menjalankan proyek menggunakan **MiniMVC**:
+
+### 1. Prasyarat Sistem
+Pastikan komputer Anda telah terinstal:
+- PHP >= 8.0 (dengan ekstensi PDO MySQL aktif)
+- Composer
+- MySQL / MariaDB
+
+### 2. Instalasi via Composer
+Buat proyek baru atau instal paket langsung ke dalam proyek Anda melalui Composer:
+```bash
+composer require reeyanto/minimvc
+```
+
+### 3. Konfigurasi Environment (`.env`)
+Salin atau buat file `.env` di root direktori proyek Anda, lalu sesuaikan konfigurasi database Anda:
+```env
+DB_HOST=localhost
+DB_PORT=3306
+DB_DATABASE=minimvc_db
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+### 4. Menjalankan Migrasi Database
+Buat file migrasi dan jalankan perintah migrasi melalui CLI `php mini`:
+```bash
+# Membuat migrasi tabel users
+php mini make:migration CreateUsersTable
+
+# Menjalankan migrasi ke database
+php mini migrate
+```
+
+### 5. Menjalankan Server Pengembangan
+Jalankan server PHP bawaan untuk mencoba aplikasi:
+```bash
+php -S localhost:8000
+```
+Akses aplikasi melalui browser di alamat `http://localhost:8000`.
+
+---
+
 ## CLI Commands (`php mini`)
 
 ```bash

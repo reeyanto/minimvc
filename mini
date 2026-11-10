@@ -1,0 +1,76 @@
+#!/usr/bin/env php
+<?php
+/**
+ * MiniMVC CLI Generator Tool
+ * Usage: php mini make:controller NamaController
+ *        php mini make:model NamaModel
+ *        php mini make:view nama_view
+ *        php mini make:middleware NamaMiddleware
+ */
+
+$args = $argv;
+$command = $args[1] ?? null;
+$name = $args[2] ?? null;
+
+if (!$command || !$name) {
+    echo "========================================\n";
+    echo "  MiniMVC CLI Generator Tool\n";
+    echo "========================================\n";
+    echo "Usage:\n";
+    echo "  php mini make:controller NamaController\n";
+    echo "  php mini make:model NamaModel\n";
+    echo "  php mini make:view nama_view\n";
+    echo "  php mini make:middleware NamaMiddleware\n";
+    exit(1);
+}
+
+if (!str_starts_with($command, 'make:')) {
+    echo "Unknown command. Use make:controller, make:model, make:view, or make:middleware.\n";
+    exit(1);
+}
+
+$type = explode(':', $command)[1];
+$baseDir = __DIR__;
+
+switch ($type) {
+    case 'controller':
+        $dir = $baseDir . '/src/Controllers';
+        if (!is_dir($dir)) mkdir($dir, 0777, true);
+        $file = "$dir/{$name}.php";
+        $code = "<?php\nnamespace App\\Controllers;\n\nuse MiniMvc\\Core\\Controller;\n\nclass {$name} extends Controller {\n    public function index() {\n        // TODO: Implement index action\n    }\n}\n";
+        file_put_contents($file, $code);
+        echo "✅ Controller [$name] created successfully at src/Controllers/{$name}.php\n";
+        break;
+
+    case 'model':
+        $dir = $baseDir . '/src/Models';
+        if (!is_dir($dir)) mkdir($dir, 0777, true);
+        $file = "$dir/{$name}.php";
+        $tableName = strtolower($name) . 's';
+        $code = "<?php\nnamespace App\\Models;\n\nuse MiniMvc\\Core\\Model;\n\nclass {$name} extends Model {\n    protected static string \$table = '{$tableName}';\n}\n";
+        file_put_contents($file, $code);
+        echo "✅ Model [$name] created successfully at src/Models/{$name}.php\n";
+        break;
+
+    case 'view':
+        $dir = $baseDir . '/views';
+        if (!is_dir($dir)) mkdir($dir, 0777, true);
+        $file = "$dir/{$name}.php";
+        $code = "<!-- View: {$name} -->\n<!DOCTYPE html>\n<html>\n<head>\n    <title>{$name}</title>\n</head>\n<body>\n    <h1>Welcome to {$name} View</h1>\n</body>\n</html>\n";
+        file_put_contents($file, $code);
+        echo "✅ View [$name] created successfully at views/{$name}.php\n";
+        break;
+
+    case 'middleware':
+        $dir = $baseDir . '/src/Middleware';
+        if (!is_dir($dir)) mkdir($dir, 0777, true);
+        $file = "$dir/{$name}.php";
+        $code = "<?php\nnamespace MiniMvc\\Middleware;\n\nclass {$name} {\n    public function handle(): void {\n        // TODO: Implement middleware logic\n    }\n}\n";
+        file_put_contents($file, $code);
+        echo "✅ Middleware [$name] created successfully at src/Middleware/{$name}.php\n";
+        break;
+
+    default:
+        echo "❌ Unknown type [$type]. Use controller, model, view, or middleware.\n";
+        break;
+}

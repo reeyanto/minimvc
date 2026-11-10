@@ -1,0 +1,22 @@
+{
+    "name": "reeyanto/minimvc",
+    "description": "A lightweight custom PHP MVC framework with ORM, Query Builder, Relations, and Migrations.",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Riyanto",
+            "email": "riyanto.droider@gmail.com"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "MiniMvc\\": "src/"
+        }
+    },
+    "require": {
+        "php": ">=8.0"
+    },
+    "minimum-stability": "stable",
+    "bin": ["mini"]
+}

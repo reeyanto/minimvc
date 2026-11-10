@@ -6,26 +6,37 @@
  *        php mini make:model NamaModel
  *        php mini make:view nama_view
  *        php mini make:middleware NamaMiddleware
+ *        php mini make:migration CreateUsersTable
+ *        php mini migrate
  */
 
 $args = $argv;
 $command = $args[1] ?? null;
 $name = $args[2] ?? null;
 
-if (!$command || !$name) {
+if (!$command) {
     echo "========================================\n";
-    echo "  MiniMVC CLI Generator Tool\n";
+    echo "  MiniMVC CLI Tool\n";
     echo "========================================\n";
     echo "Usage:\n";
     echo "  php mini make:controller NamaController\n";
     echo "  php mini make:model NamaModel\n";
     echo "  php mini make:view nama_view\n";
     echo "  php mini make:middleware NamaMiddleware\n";
+    echo "  php mini make:migration CreateUsersTable\n";
+    echo "  php mini migrate\n";
     exit(1);
 }
 
-if (!str_starts_with($command, 'make:')) {
-    echo "Unknown command. Use make:controller, make:model, make:view, or make:middleware.\n";
+$baseDir = __DIR__;
+
+if ($command === 'migrate') {
+    runMigrations($baseDir);
+    exit(0);
+}
+
+if (!$name || !str_starts_with($command, 'make:')) {
+    echo "Invalid command usage.\n";
     exit(1);
 }
 
@@ -65,12 +76,98 @@ switch ($type) {
         $dir = $baseDir . '/src/Middleware';
         if (!is_dir($dir)) mkdir($dir, 0777, true);
         $file = "$dir/{$name}.php";
-        $code = "<?php\nnamespace MiniMvc\\Middleware;\n\nclass {$name} {\n    public function handle(): void {\n        // TODO: Implement middleware logic\n    }\n}\n";
+        $code = "<?php\nnamespace App\\Middleware;\n\nclass {$name} {\n    public function handle(): void {\n        // TODO: Implement middleware logic\n    }\n}\n";
         file_put_contents($file, $code);
         echo "✅ Middleware [$name] created successfully at src/Middleware/{$name}.php\n";
         break;
 
-    default:
-        echo "❌ Unknown type [$type]. Use controller, model, view, or middleware.\n";
+    case 'migration':
+        $dir = $baseDir . '/database/migrations';
+        if (!is_dir($dir)) mkdir($dir, 0777, true);
+        $timestamp = date('Y_m_d_His');
+        $fileName = "{$timestamp}_{$name}.php";
+        $file = "$dir/{$fileName}";
+        
+        $tableName = 'table_name';
+        if (preg_match('/Create([a-zA-Z]+)Table/', $name, $matches)) {
+            $tableName = strtolower($matches[1]) . 's';
+        }
+
+        $code = "<?php\nuse MiniMvc\\Core\\Migration;\n\nclass {$name} extends Migration {\n    public function up(): void {\n        \$sql = \"CREATE TABLE IF NOT EXISTS {$tableName} (\n            id INT AUTO_INCREMENT PRIMARY KEY,\n            name VARCHAR(255) NOT NULL,\n            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP\n        ) ENGINE=InnoDB;\";\n        \$this->db->exec(\$sql);\n    }\n\n    public function down(): void {\n        \$this->db->exec(\"DROP TABLE IF EXISTS {$tableName};\");\n    }\n}\n";
+        file_put_contents($file, $code);
+        echo "✅ Migration [$name] created successfully at database/migrations/{$fileName}\n";
         break;
+
+    default:
+        echo "❌ Unknown type [$type].\n";
+        break;
+}
+
+function runMigrations(string $baseDir) {
+    require_once $baseDir . '/src/Core/Database.php';
+    require_once $baseDir . '/src/Core/Migration.php';
+
+    $dbConfigPath = $baseDir . '/config/database.php';
+    $config = file_exists($dbConfigPath) ? require $dbConfigPath : [];
+    
+    if (empty($config)) {
+        $config = [
+            'host' => 'localhost',
+            'database' => 'test',
+            'username' => 'root',
+            'password' => ''
+        ];
+    }
+
+    try {
+        $db = \\MiniMvc\\Core\\Database::getInstance($config);
+    } catch (\\Exception $e) {
+        echo "❌ Database connection error: " . $e->getMessage() . "\n";
+        exit(1);
+    }
+
+    $db->exec("CREATE TABLE IF NOT EXISTS migrations (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        migration VARCHAR(255) NOT NULL,
+        executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB;");
+
+    $migrationDir = $baseDir . '/database/migrations';
+    if (!is_dir($migrationDir)) {
+        echo "No migrations folder found.\n";
+        exit(0);
+    }
+
+    $files = glob($migrationDir . '/*.php');
+    sort($files);
+
+    $stmt = $db->query("SELECT migration FROM migrations");
+    $executed = $stmt->fetchAll(\\PDO::FETCH_COLUMN);
+
+    $count = 0;
+    foreach ($files as $file) {
+        $migrationName = basename($file, '.php');
+        if (!in_array($migrationName, $executed)) {
+            require_once $file;
+            $parts = explode('_', $migrationName);
+            $className = implode('_', array_slice($parts, 4));
+            
+            if (class_exists($className)) {
+                $migration = new $className();
+                $migration->up();
+                
+                $insert = $db->prepare("INSERT INTO migrations (migration) VALUES (?)");
+                $insert->execute([$migrationName]);
+                
+                echo "Migrated: {$migrationName}\n";
+                $count++;
+            }
+        }
+    }
+
+    if ($count === 0) {
+        echo "Nothing to migrate.\n";
+    } else {
+        echo "Successfully ran {$count} migrations.\n";
+    }
 }

@@ -31,6 +31,12 @@ php mini make:view products/index
 
 # Membuat Middleware baru di src/Middleware/
 php mini make:middleware RoleMiddleware
+
+# Membuat Migration baru di database/migrations/
+php mini make:migration CreateUsersTable
+
+# Menjalankan Migrasi Database
+php mini migrate
 ```
 
 ---
@@ -73,18 +79,26 @@ class User extends Model {
 }
 ```
 
-### 3. Membuat Controller & Operasi CRUD
+### 3. Membuat Controller & Operasi CRUD Lengkap
 ```php
 namespace App\Controllers;
 use MiniMvc\Core\Controller;
 use App\Models\User;
 
 class UserController extends Controller {
+    // 1. Ambil Semua Data (Read All)
     public function index() {
         $users = User::all();
         $this->view('users/index', ['users' => $users]);
     }
 
+    // 2. Ambil Satu Data Berdasarkan ID (Read Single)
+    public function show($id) {
+        $user = User::find($id);
+        $this->view('users/show', ['user' => $user]);
+    }
+
+    // 3. Tambah Data Baru (Create)
     public function store() {
         User::create([
             'name' => $_POST['name'],
@@ -92,10 +106,47 @@ class UserController extends Controller {
         ]);
         $this->redirect('/users');
     }
+
+    // 4. Update / Edit Data (Update)
+    public function update($id) {
+        User::updateRecord($id, [
+            'name' => $_POST['name'],
+            'email' => $_POST['email']
+        ]);
+        $this->redirect('/users');
+    }
+
+    // 5. Hapus Data (Delete)
+    public function destroy($id) {
+        User::destroy($id);
+        $this->redirect('/users');
+    }
 }
 ```
 
-### 4. Routing & Middleware
+### 4. Contoh File Migrasi Database
+```php
+<?php
+use MiniMvc\Core\Migration;
+
+class CreateUsersTable extends Migration {
+    public function up(): void {
+        $sql = "CREATE TABLE IF NOT EXISTS users (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(255) NOT NULL,
+            email VARCHAR(255) NOT NULL UNIQUE,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB;";
+        $this->db->exec($sql);
+    }
+
+    public function down(): void {
+        $this->db->exec("DROP TABLE IF EXISTS users;");
+    }
+}
+```
+
+### 5. Routing & Middleware
 ```php
 use MiniMvc\Core\Router;
 use App\Controllers\UserController;
@@ -103,4 +154,6 @@ use MiniMvc\Middleware\AuthMiddleware;
 
 Router::get('/users', [UserController::class, 'index'], [AuthMiddleware::class]);
 Router::post('/users', [UserController::class, 'store']);
+Router::post('/users/update/{id}', [UserController::class, 'update']);
+Router::post('/users/delete/{id}', [UserController::class, 'destroy']);
 ```

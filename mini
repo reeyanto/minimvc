@@ -1,14 +1,31 @@
 #!/usr/bin/env php
 <?php
 /**
- * MiniMVC CLI Generator Tool
- * Usage: php mini make:controller NamaController
- *        php mini make:model NamaModel
- *        php mini make:view nama_view
- *        php mini make:middleware NamaMiddleware
- *        php mini make:migration CreateUsersTable
- *        php mini migrate
+ * MiniMVC CLI Generator & Migration Tool
+ * Usage:
+ *   php mini make:controller NamaController
+ *   php mini make:model NamaModel
+ *   php mini make:view nama_view
+ *   php mini make:middleware NamaMiddleware
+ *   php mini make:migration CreateUsersTable
+ *   php mini migrate
+ *   php mini migrate:fresh
  */
+
+// Error Logging setup (mini.log)
+$logFile = __DIR__ . '/mini.log';
+set_exception_handler(function($e) use ($logFile) {
+    $msg = "[" . date('Y-m-d H:i:s') . "] Uncaught Exception: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine() . "\n";
+    file_put_contents($logFile, $msg, FILE_APPEND);
+    echo "❌ Error: " . $e->getMessage() . " (Logged to mini.log)\n";
+    exit(1);
+});
+
+set_error_handler(function($severity, $message, $file, $line) use ($logFile) {
+    if (!(error_reporting() & $severity)) return;
+    $msg = "[" . date('Y-m-d H:i:s') . "] Error [$severity]: $message in $file:$line\n";
+    file_put_contents($logFile, $msg, FILE_APPEND);
+});
 
 $args = $argv;
 $command = $args[1] ?? null;
@@ -25,13 +42,19 @@ if (!$command) {
     echo "  php mini make:middleware NamaMiddleware\n";
     echo "  php mini make:migration CreateUsersTable\n";
     echo "  php mini migrate\n";
+    echo "  php mini migrate:fresh\n";
     exit(1);
 }
 
 $baseDir = __DIR__;
 
 if ($command === 'migrate') {
-    runMigrations($baseDir);
+    runMigrations($baseDir, false);
+    exit(0);
+}
+
+if ($command === 'migrate:fresh') {
+    runMigrations($baseDir, true);
     exit(0);
 }
 
@@ -41,14 +64,13 @@ if (!$name || !str_starts_with($command, 'make:')) {
 }
 
 $type = explode(':', $command)[1];
-$baseDir = __DIR__;
 
 switch ($type) {
     case 'controller':
         $dir = $baseDir . '/src/Controllers';
         if (!is_dir($dir)) mkdir($dir, 0777, true);
         $file = "$dir/{$name}.php";
-        $code = "<?php\nnamespace App\\Controllers;\n\nuse MiniMvc\\Core\\Controller;\n\nclass {$name} extends Controller {\n    public function index() {\n        // TODO: Implement index action\n    }\n}\n";
+        $code = "<?php\nnamespace App\Controllers;\n\nuse MiniMvc\Core\Controller;\n\nclass {$name} extends Controller {\n    public function index() {\n        // TODO: Implement index action\n    }\n}\n";
         file_put_contents($file, $code);
         echo "✅ Controller [$name] created successfully at src/Controllers/{$name}.php\n";
         break;
@@ -58,7 +80,7 @@ switch ($type) {
         if (!is_dir($dir)) mkdir($dir, 0777, true);
         $file = "$dir/{$name}.php";
         $tableName = strtolower($name) . 's';
-        $code = "<?php\nnamespace App\\Models;\n\nuse MiniMvc\\Core\\Model;\n\nclass {$name} extends Model {\n    protected static string \$table = '{$tableName}';\n}\n";
+        $code = "<?php\nnamespace App\Models;\n\nuse MiniMvc\Core\Model;\n\nclass {$name} extends Model {\n    protected static string \$table = '{$tableName}';\n}\n";
         file_put_contents($file, $code);
         echo "✅ Model [$name] created successfully at src/Models/{$name}.php\n";
         break;
@@ -76,7 +98,7 @@ switch ($type) {
         $dir = $baseDir . '/src/Middleware';
         if (!is_dir($dir)) mkdir($dir, 0777, true);
         $file = "$dir/{$name}.php";
-        $code = "<?php\nnamespace App\\Middleware;\n\nclass {$name} {\n    public function handle(): void {\n        // TODO: Implement middleware logic\n    }\n}\n";
+        $code = "<?php\nnamespace App\Middleware;\n\nclass {$name} {\n    public function handle(): void {\n        // TODO: Implement middleware logic\n    }\n}\n";
         file_put_contents($file, $code);
         echo "✅ Middleware [$name] created successfully at src/Middleware/{$name}.php\n";
         break;
@@ -93,7 +115,7 @@ switch ($type) {
             $tableName = strtolower($matches[1]) . 's';
         }
 
-        $code = "<?php\nuse MiniMvc\\Core\\Migration;\n\nclass {$name} extends Migration {\n    public function up(): void {\n        \$sql = \"CREATE TABLE IF NOT EXISTS {$tableName} (\n            id INT AUTO_INCREMENT PRIMARY KEY,\n            name VARCHAR(255) NOT NULL,\n            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP\n        ) ENGINE=InnoDB;\";\n        \$this->db->exec(\$sql);\n    }\n\n    public function down(): void {\n        \$this->db->exec(\"DROP TABLE IF EXISTS {$tableName};\");\n    }\n}\n";
+        $code = "<?php\nuse MiniMvc\Core\Migration;\n\nclass {$name} extends Migration {\n    public function up(): void {\n        \$sql = "CREATE TABLE IF NOT EXISTS {$tableName} (\n            id INT AUTO_INCREMENT PRIMARY KEY,\n            name VARCHAR(255) NOT NULL,\n            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP\n        ) ENGINE=InnoDB;";\n        \$this->db->exec(\$sql);\n    }\n\n    public function down(): void {\n        \$this->db->exec("DROP TABLE IF EXISTS {$tableName};");\n    }\n}\n";
         file_put_contents($file, $code);
         echo "✅ Migration [$name] created successfully at database/migrations/{$fileName}\n";
         break;
@@ -103,27 +125,29 @@ switch ($type) {
         break;
 }
 
-function runMigrations(string $baseDir) {
+function runMigrations(string $baseDir, bool $fresh = false) {
     require_once $baseDir . '/src/Core/Database.php';
     require_once $baseDir . '/src/Core/Migration.php';
 
     $dbConfigPath = $baseDir . '/config/database.php';
     $config = file_exists($dbConfigPath) ? require $dbConfigPath : [];
     
-    if (empty($config)) {
-        $config = [
-            'host' => 'localhost',
-            'database' => 'test',
-            'username' => 'root',
-            'password' => ''
-        ];
-    }
-
     try {
-        $db = \\MiniMvc\\Core\\Database::getInstance($config);
-    } catch (\\Exception $e) {
+        $db = \MiniMvc\Core\Database::getInstance($config);
+    } catch (\Exception $e) {
         echo "❌ Database connection error: " . $e->getMessage() . "\n";
         exit(1);
+    }
+
+    if ($fresh) {
+        echo "Dropping all tables (fresh migration)...\n";
+        $stmt = $db->query("SHOW TABLES");
+        $tables = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $db->exec("SET FOREIGN_KEY_CHECKS = 0;");
+        foreach ($tables as $table) {
+            $db->exec("DROP TABLE IF EXISTS `$table`;");
+        }
+        $db->exec("SET FOREIGN_KEY_CHECKS = 1;");
     }
 
     $db->exec("CREATE TABLE IF NOT EXISTS migrations (
@@ -142,12 +166,12 @@ function runMigrations(string $baseDir) {
     sort($files);
 
     $stmt = $db->query("SELECT migration FROM migrations");
-    $executed = $stmt->fetchAll(\\PDO::FETCH_COLUMN);
+    $executed = $stmt->fetchAll(PDO::FETCH_COLUMN);
 
     $count = 0;
     foreach ($files as $file) {
         $migrationName = basename($file, '.php');
-        if (!in_array($migrationName, $executed)) {
+        if ($fresh || !in_array($migrationName, $executed)) {
             require_once $file;
             $parts = explode('_', $migrationName);
             $className = implode('_', array_slice($parts, 4));
@@ -156,12 +180,23 @@ function runMigrations(string $baseDir) {
                 $migration = new $className();
                 $migration->up();
                 
-                $insert = $db->prepare("INSERT INTO migrations (migration) VALUES (?)");
-                $insert->execute([$migrationName]);
+                if (!$fresh) {
+                    $insert = $db->prepare("INSERT INTO migrations (migration) VALUES (?)");
+                    $insert->execute([$migrationName]);
+                }
                 
                 echo "Migrated: {$migrationName}\n";
                 $count++;
             }
+        }
+    }
+
+    if ($fresh) {
+        // Re-populate migrations table entries
+        foreach ($files as $file) {
+            $migrationName = basename($file, '.php');
+            $insert = $db->prepare("INSERT INTO migrations (migration) VALUES (?)");
+            $insert->execute([$migrationName]);
         }
     }
 

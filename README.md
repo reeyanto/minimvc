@@ -8,115 +8,107 @@
 
 ## Fitur Utama
 - **Arsitektur MVC**: Pemisahan tegas antara Controller, Model, dan View.
-- **CLI Code Generator**: Fitur pembuat Controller, Model, View, dan Middleware secara instan via terminal (`php mini`).
-- **Query Builder & ORM**: Mendukung operasi database MySQL/MariaDB dengan fluent query builder serta relasi model (`hasOne`, `hasMany`, `belongsTo`).
-- **Middleware Support**: Sistem middleware siap pakai (seperti `AuthMiddleware` untuk autentikasi).
-- **Auto Migration**: Sistem migrasi skema tabel database otomatis.
+- **CLI Code Generator & Migration (`php mini`)**: Pembuatan Controller, Model, View, Middleware, Migration, serta perintah `migrate` dan `migrate:fresh`.
+- **Request Validation**: Kelas `Request` lengkap dengan aturan validasi data masuk.
+- **Model Binding**: Otomatis menginjeksikan instance Model berdasarkan parameter URL di Router.
+- **Development Error Logging**: Pencatatan log error secara otomatis ke file `mini.log`.
+- **Environment Configuration (`.env`)**: Pengaturan kredensial database yang aman via file `.env`.
 
 ---
 
-## CLI Code Generator (`php mini`)
-
-MiniMVC menyediakan tool CLI untuk mempercepat proses pembuatan file boilerplate:
+## CLI Commands (`php mini`)
 
 ```bash
-# Membuat Controller baru di src/Controllers/
+# Membuat File Generator
 php mini make:controller ProductController
-
-# Membuat Model baru di src/Models/
 php mini make:model Product
-
-# Membuat View baru di views/
 php mini make:view products/index
-
-# Membuat Middleware baru di src/Middleware/
 php mini make:middleware RoleMiddleware
-
-# Membuat Migration baru di database/migrations/
 php mini make:migration CreateUsersTable
 
 # Menjalankan Migrasi Database
 php mini migrate
+
+# Migrasi Ulang (Drop semua tabel & jalankan ulang migrasi)
+php mini migrate:fresh
 ```
 
 ---
 
-## Instalasi via Composer
-
-Tambahkan repository ke `composer.json` proyek Anda atau instal langsung:
-```bash
-composer require reeyanto/minimvc
+## Konfigurasi Kredensial (`.env`)
+Simpan kredensial database Anda di file `.env` pada root direktori:
+```env
+DB_HOST=localhost
+DB_PORT=3306
+DB_DATABASE=minimvc_db
+DB_USERNAME=root
+DB_PASSWORD=
 ```
 
 ---
 
 ## Panduan Penggunaan & CRUD
 
-### 1. Koneksi Database (`config/database.php`)
+### 1. Request Validation & Input Handling
 ```php
-use MiniMvc\Core\Database;
+use MiniMvc\Core\Request;
 
-$dbConfig = [
-    'host' => 'localhost',
-    'database' => 'tokodb',
-    'username' => 'root',
-    'password' => ''
-];
-$db = Database::getInstance($dbConfig);
-```
+public function store(Request $request) {
+    // Validasi data input
+    $data = $request->validate([
+        'name' => 'required|min:3',
+        'email' => 'required|email'
+    ]);
 
-### 2. Membuat Model & Relasi
-```php
-namespace App\Models;
-use MiniMvc\Core\Model;
-
-class User extends Model {
-    protected static string $table = 'users';
-
-    public function posts() {
-        return self::hasMany(Post::class, 'user_id');
-    }
+    // Ambil data tervalidasi
+    $name = $request->input('name');
 }
 ```
 
-### 3. Membuat Controller & Operasi CRUD Lengkap
+### 2. Model Binding pada Routing
+```php
+use MiniMvc\Core\Router;
+use App\Controllers\UserController;
+use App\Models\User;
+
+// Parameter {user} otomatis dicari via User::find($id) dan diinjeksikan ke Controller
+Router::get('/users/{user}', [UserController::class, 'show']);
+```
+
+### 3. Controller & Operasi CRUD Lengkap
 ```php
 namespace App\Controllers;
 use MiniMvc\Core\Controller;
+use MiniMvc\Core\Request;
 use App\Models\User;
 
 class UserController extends Controller {
-    // 1. Ambil Semua Data (Read All)
     public function index() {
         $users = User::all();
         $this->view('users/index', ['users' => $users]);
     }
 
-    // 2. Ambil Satu Data Berdasarkan ID (Read Single)
-    public function show($id) {
-        $user = User::find($id);
+    public function show(User $user) {
         $this->view('users/show', ['user' => $user]);
     }
 
-    // 3. Tambah Data Baru (Create)
-    public function store() {
-        User::create([
-            'name' => $_POST['name'],
-            'email' => $_POST['email']
+    public function store(Request $request) {
+        $data = $request->validate([
+            'name' => 'required',
+            'email' => 'required|email'
         ]);
+        User::create($data);
         $this->redirect('/users');
     }
 
-    // 4. Update / Edit Data (Update)
-    public function update($id) {
+    public function update(Request $request, $id) {
         User::updateRecord($id, [
-            'name' => $_POST['name'],
-            'email' => $_POST['email']
+            'name' => $request->input('name'),
+            'email' => $request->input('email')
         ]);
         $this->redirect('/users');
     }
 
-    // 5. Hapus Data (Delete)
     public function destroy($id) {
         User::destroy($id);
         $this->redirect('/users');
@@ -144,16 +136,4 @@ class CreateUsersTable extends Migration {
         $this->db->exec("DROP TABLE IF EXISTS users;");
     }
 }
-```
-
-### 5. Routing & Middleware
-```php
-use MiniMvc\Core\Router;
-use App\Controllers\UserController;
-use MiniMvc\Middleware\AuthMiddleware;
-
-Router::get('/users', [UserController::class, 'index'], [AuthMiddleware::class]);
-Router::post('/users', [UserController::class, 'store']);
-Router::post('/users/update/{id}', [UserController::class, 'update']);
-Router::post('/users/delete/{id}', [UserController::class, 'destroy']);
 ```

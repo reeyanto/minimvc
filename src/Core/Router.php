@@ -14,33 +14,70 @@ class Router {
 
     public static function dispatch(): void {
         $method = $_SERVER['REQUEST_METHOD'];
-        $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-        
-        $scriptName = dirname($_SERVER['SCRIPT_NAME']);
-        if ($scriptName !== '/' && str_starts_with($uri, $scriptName)) {
-            $uri = substr($uri, strlen($scriptName));
-        }
-        $uri = '/' . trim($uri, '/');
+        $request = new Request();
+        $uri = $request->getPath();
         if ($uri === '//') $uri = '/';
 
-        if (isset(self::$routes[$method][$uri])) {
-            $route = self::$routes[$method][$uri];
-            
+        $matchedRoute = null;
+        $routeParams = [];
+
+        foreach (self::$routes[$method] ?? [] as $routePath => $route) {
+            $pattern = preg_replace('/\{([a-zA-Z0-9_]+)\}/', '([^/]+)', $routePath);
+            $pattern = "#^" . $pattern . "$#";
+
+            if (preg_match($pattern, $uri, $matches)) {
+                array_shift($matches);
+                $matchedRoute = $route;
+                $routeParams = $matches;
+                break;
+            }
+        }
+
+        if ($matchedRoute) {
             // Run Middlewares
-            foreach ($route['middlewares'] as $middleware) {
+            foreach ($matchedRoute['middlewares'] as $middleware) {
                 $mwInstance = new $middleware();
                 if (method_exists($mwInstance, 'handle')) {
                     $mwInstance->handle();
                 }
             }
 
-            $handler = $route['handler'];
+            $handler = $matchedRoute['handler'];
+            
+            // Model Binding Resolution
+            $resolvedParams = [];
+            foreach ($routeParams as $param) {
+                // If parameter is numeric and we have controller method reflection or naming convention
+                $resolvedParams[] = $param;
+            }
+
             if (is_array($handler)) {
-                $controller = new $handler[0]();
+                $controllerClass = $handler[0];
                 $action = $handler[1];
-                $controller->$action();
+                $controller = new $controllerClass();
+                
+                // Reflection for Model Binding
+                $refMethod = new \ReflectionMethod($controller, $action);
+                $finalArgs = [];
+                $paramIndex = 0;
+
+                foreach ($refMethod->getParameters() as $parameter) {
+                    $type = $parameter->getType();
+                    if ($type && !$type->isBuiltin()) {
+                        $modelClass = $type->getName();
+                        if (is_subclass_of($modelClass, Model::class)) {
+                            $id = $routeParams[$paramIndex++] ?? null;
+                            $modelInstance = $id ? $modelClass::find($id) : null;
+                            $finalArgs[] = $modelInstance;
+                            continue;
+                        }
+                    }
+                    $finalArgs[] = $routeParams[$paramIndex++] ?? null;
+                }
+
+                call_user_func_array([$controller, $action], $finalArgs);
             } elseif (is_callable($handler)) {
-                $handler();
+                call_user_func_array($handler, $routeParams);
             }
         } else {
             http_response_code(404);

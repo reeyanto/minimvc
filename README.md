@@ -1,0 +1,149 @@
+# MiniMVC PHP Framework
+
+<p align="center">
+  <img src="minimvc.jpg" alt="MiniMVC Logo" width="200"/>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-1.0.0-blue.svg" alt="Version 1.0.0"/>
+  <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License MIT"/>
+</p>
+
+**MiniMVC** adalah framework PHP ringan berarsitektur Model-View-Controller (MVC) buatan pengembang Indonesia yang dirancang cepat, elegan, dan siap digunakan melalui perintah `composer create-project`.
+
+## 📂 Struktur Folder Proyek
+```text
+minimvc/
+├── app/
+│   ├── controllers/     # Berisi file Controller
+│   ├── model/           # Berisi file Model ORM
+│   ├── migrations/      # Berisi file skema migrasi database
+│   ├── requests/        # Berisi file HTTP Form Request & Validasi
+│   ├── views/           # Berisi file tampilan View (HTML/PHP)
+│   ├── middlewares/     # Berisi file Middleware (Auth, dll)
+│   ├── cores/           # Kelas inti (Application, Router, DB, dll)
+│   ├── config/          # Konfigurasi aplikasi & database.php
+│   └── route.php        # Pengaturan routing aplikasi
+├── public/              # Document root (index.php)
+├── .env                 # Konfigurasi kredensial lingkungan (Database MySQL)
+├── mini                 # CLI generator & migration tool
+└── composer.json
+```
+
+---
+
+## 🚀 Panduan Instalasi (Create Project)
+
+Anda dapat membuat proyek baru menggunakan **MiniMVC** langsung melalui Composer:
+
+```bash
+composer create-project reeyanto/minimvc nama-proyek
+cd nama-proyek
+```
+
+### 1. Konfigurasi Environment (`.env`)
+Sesuaikan konfigurasi database MySQL/MariaDB Anda pada file `.env`:
+```env
+DB_HOST=localhost
+DB_PORT=3306
+DB_DATABASE=minimvc_db
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+### 2. Menjalankan Migrasi Database
+Gunakan CLI `php mini` untuk membuat dan menjalankan migrasi tabel:
+```bash
+# Membuat file migrasi tabel users
+php mini make:migration CreateUsersTable
+
+# Menjalankan migrasi database
+php mini migrate
+
+# (Opsional) Reset dan migrasi ulang dari awal
+php mini migrate:fresh
+```
+
+### 3. Menjalankan Server Pengembangan
+Arahkan *document root* web server Anda ke folder `public/`, atau jalankan server bawaan PHP:
+```bash
+php -S localhost:8000 -t public
+```
+Akses aplikasi di browser melalui `http://localhost:8000`.
+
+---
+
+## 🛠️ CLI Generator Commands (`php mini`)
+
+MiniMVC menyediakan perintah CLI instan untuk mempercepat pengembangan:
+```bash
+php mini make:controller ProductController
+php mini make:model Product
+php mini make:request ProductRequest
+php mini make:view products/index
+php mini make:middleware RoleMiddleware
+php mini make:migration CreateProductsTable
+```
+
+---
+
+## 📖 Panduan Penggunaan & Contoh Kode
+
+### 1. Pengaturan Routing (`app/route.php`)
+```php
+use MiniMvc\Cores\Router;
+use App\Controllers\HomeController;
+
+Router::get('/', [HomeController::class, 'index']);
+```
+
+### 2. Request Validation (`app/requests/`)
+```php
+namespace App\Requests;
+use MiniMvc\Cores\Request;
+
+class StoreUserRequest extends Request {
+    public function handleValidation() {
+        return $this->validate([
+            'name' => 'required|min:3',
+            'email' => 'required|email'
+        ]);
+    }
+}
+```
+
+### 3. Operasi CRUD di Controller (`app/controllers/`)
+```php
+namespace App\Controllers;
+use MiniMvc\Cores\Controller;
+use App\Models\User;
+
+class UserController extends Controller {
+    public function index() {
+        $users = User::all();
+        $this->view('users/index', ['users' => $users]);
+    }
+
+    public function show(User $user) {
+        $this->view('users/show', ['user' => $user]);
+    }
+
+    public function store() {
+        User::create([
+            'name' => $_POST['name'],
+            'email' => $_POST['email']
+        ]);
+        $this->redirect('/users');
+    }
+
+    public function destroy($id) {
+        User::destroy($id);
+        $this->redirect('/users');
+    }
+}
+```
+
+---
+
+## 📝 Error Logging
+Setiap terjadi error atau *exception* pada aplikasi maupun CLI, sistem secara otomatis mencatatnya ke dalam file **`mini.log`** di root direktori proyek.

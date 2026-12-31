@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.1-blue.svg" alt="Version 1.0.1"/>
+  <img src="https://img.shields.io/badge/version-1.1.0-blue.svg" alt="Version 1.1.0"/>
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License MIT"/>
 </p>
 
@@ -113,26 +113,30 @@ Router::get('/', [HomeController::class, 'index']);
 ```
 
 ### 2. Request Validation (`app/requests/`)
+Buat Form Request dengan CLI generator, lalu definisikan rules di method `rules()`:
+```bash
+php mini make:request StoreUserRequest
+```
 ```php
 namespace App\Requests;
 use MiniMvc\Cores\Request;
 
 class StoreUserRequest extends Request {
-    public function handleValidation() {
-        return $this->validate([
-            'name' => 'required|min:3',
+    public function rules(): array {
+        return [
+            'name'  => 'required|min:3',
             'email' => 'required|email'
-        ]);
+        ];
     }
 }
 ```
-> **Cara pemakaian:** Form Request *tidak* ter-inject otomatis ke controller (Router hanya meng-inject class `MiniMvc\Cores\Request` inti). Panggil manual dari controller: `$data = (new StoreUserRequest)->handleValidation();` — atau lebih simpel, type-hint `Request` pada method controller lalu panggil `$request->validate([...])` langsung seperti contoh CRUD di bawah.
+> **Sejak v1.1.0**, Form Request otomatis divalidasi saat di-inject ke controller — cukup type-hint class-nya pada argumen method (lihat contoh CRUD di bawah). Bila validasi gagal, response JSON 422 dikirim otomatis dan controller tidak dieksekusi. Alternatif tanpa Form Request: type-hint `Request` inti lalu panggil `$request->validate([...])` secara manual.
 
 ### 3. Operasi CRUD di Controller (`app/controllers/`)
 ```php
 namespace App\Controllers;
 use MiniMvc\Cores\Controller;
-use MiniMvc\Cores\Request;
+use App\Requests\StoreUserRequest;
 use App\Models\User;
 
 class UserController extends Controller {
@@ -145,17 +149,12 @@ class UserController extends Controller {
         $this->view('users/show', ['user' => $user]);
     }
 
-    public function store(Request $request) {
-        // Validasi gagal? Otomatis response JSON 422 + berhenti.
-        // Berhasil? Mengembalikan seluruh data request.
-        $data = $request->validate([
-            'name'  => 'required|min:3',
-            'email' => 'required|email'
-        ]);
-
+    public function store(StoreUserRequest $request) {
+        // Validasi sudah dijalankan otomatis oleh Router;
+        // bila gagal, controller tidak akan pernah dieksekusi.
         User::create([
-            'name'  => $data['name'],
-            'email' => $data['email']
+            'name'  => $request->input('name'),
+            'email' => $request->input('email')
         ]);
         $this->redirect('/users');
     }

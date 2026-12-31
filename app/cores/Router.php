@@ -68,7 +68,21 @@ class Router {
                             continue;
                         }
                     }
-                    if ($parameter->getType() && $parameter->getType()->getName() === Request::class) {
+                    $paramType = $parameter->getType();
+
+                    // Subclass Request (Form Request): di-instantiasi,
+                    // divalidasi otomatis (422 + exit bila gagal), lalu di-inject.
+                    if ($paramType && !$paramType->isBuiltin()
+                        && is_subclass_of($paramType->getName(), Request::class)) {
+                        $formRequestClass = $paramType->getName();
+                        $formRequest = new $formRequestClass();
+                        $formRequest->validateRequest();
+                        $finalArgs[] = $formRequest;
+                        continue;
+                    }
+
+                    // Core Request: di-inject apa adanya (tanpa validasi otomatis).
+                    if ($paramType && $paramType->getName() === Request::class) {
                         $finalArgs[] = $request;
                         continue;
                     }

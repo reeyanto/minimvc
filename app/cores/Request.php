@@ -52,4 +52,20 @@ class Request {
 
         return $data;
     }
+
+    /**
+     * Rules validasi default Form Request.
+     * Override di subclass, mis. return ['name' => 'required|min:3'];
+     */
+    public function rules(): array {
+        return [];
+    }
+
+    /**
+     * Menjalankan validate() memakai rules() milik Form Request.
+     * Dipanggil otomatis oleh Router saat subclass Request di-inject ke controller.
+     */
+    public function validateRequest(): array {
+        return $this->validate($this->rules());
+    }
 }

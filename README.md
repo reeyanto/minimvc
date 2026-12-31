@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.2.0-blue.svg" alt="Version 1.2.0"/>
+  <img src="https://img.shields.io/badge/version-1.3.0-blue.svg" alt="Version 1.3.0"/>
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License MIT"/>
 </p>
 
@@ -131,7 +131,20 @@ class StoreUserRequest extends Request {
     }
 }
 ```
-> **Sejak v1.1.0**, Form Request otomatis divalidasi saat di-inject ke controller — cukup type-hint class-nya pada argumen method (lihat contoh CRUD di bawah). Bila validasi gagal, response JSON 422 dikirim otomatis dan controller tidak dieksekusi. Alternatif tanpa Form Request: type-hint `Request` inti lalu panggil `$request->validate([...])` secara manual.
+> **Sejak v1.1.0**, Form Request otomatis divalidasi saat di-inject ke controller — cukup type-hint class-nya pada argumen method (lihat contoh CRUD di bawah). Bila validasi gagal, controller tidak dieksekusi. **Sejak v1.3.0** respons kegagalan bersifat kontekstual:
+> - Client JSON/AJAX (header `Accept: application/json` atau `X-Requested-With: XMLHttpRequest`) menerima **JSON 422** berisi `errors` — cocok untuk API/fetch.
+> - Submit form HTML biasa di-**redirect balik** ke halaman form (header `Referer`) dengan `errors` dan `old` (input lama) tersimpan di session flash.
+>
+> Ambil data flash di controller:
+```php
+public function create(Request $request) {
+    $this->view('users/create', [
+        'errors' => $request->getFlash('errors', []), // sekali baca, otomatis terhapus
+        'old'    => $request->getFlash('old', []),
+    ]);
+}
+```
+> Alternatif tanpa Form Request: type-hint `Request` inti lalu panggil `$request->validate([...])` secara manual — perilaku kegagalannya sama.
 
 ### 3. Operasi CRUD di Controller (`app/controllers/`)
 ```php

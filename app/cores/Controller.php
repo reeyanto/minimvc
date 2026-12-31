@@ -23,4 +23,12 @@ abstract class Controller {
         header("Location: $url");
         exit;
     }
+
+    protected function flash(string $key, $value): void {
+        (new Request())->flash($key, $value);
+    }
+
+    protected function getFlash(string $key, $default = null) {
+        return (new Request())->getFlash($key, $default);
+    }
 }

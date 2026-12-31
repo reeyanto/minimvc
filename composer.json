@@ -1,6 +1,6 @@
 {
     "name": "reeyanto/minimvc",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "description": "A lightweight custom PHP MVC framework skeleton with ORM, Query Builder, Relations, and Migrations.",
     "type": "project",
     "license": "MIT",

@@ -44,13 +44,51 @@ class Request {
         }
 
         if (!empty($errors)) {
-            http_response_code(422);
-            header('Content-Type: application/json');
-            echo json_encode(['errors' => $errors]);
+            if ($this->wantsJson()) {
+                http_response_code(422);
+                header('Content-Type: application/json');
+                echo json_encode(['errors' => $errors]);
+                exit;
+            }
+
+            // Request form HTML: simpan error + old input ke session flash,
+            // lalu redirect balik ke halaman form (Referer).
+            $this->flash('errors', $errors);
+            $this->flash('old', array_diff_key($data, array_flip(['password', 'password_confirmation'])));
+            header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/'));
             exit;
         }
 
         return $data;
+    }
+
+    /**
+     * Apakah client mengharapkan respons JSON?
+     * True bila header X-Requested-With: XMLHttpRequest (AJAX)
+     * atau Accept berisi application/json (API client / fetch).
+     */
+    public function wantsJson(): bool {
+        $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
+        $xhr = str_contains(strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''), 'xmlhttprequest');
+        return $xhr || str_contains($accept, 'application/json');
+    }
+
+    /**
+     * Simpan data sekali-pakai untuk request berikutnya (session flash).
+     */
+    public function flash(string $key, $value): void {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        $_SESSION['_flash'][$key] = $value;
+    }
+
+    /**
+     * Ambil data flash sekali-pakai (otomatis dihapus setelah dibaca).
+     */
+    public function getFlash(string $key, $default = null) {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        $value = $_SESSION['_flash'][$key] ?? $default;
+        unset($_SESSION['_flash'][$key]);
+        return $value;
     }
 
     /**

@@ -98,12 +98,6 @@
             color: #ffffff;
         }
         .btn-primary:hover { background: #1e293b; }
-        .btn-ghost {
-            background: transparent;
-            color: #0f172a;
-            border: 1px solid #e2e8f0;
-        }
-        .btn-ghost:hover { border-color: #94a3b8; }
         .hint {
             margin-top: 32px;
             font-size: 13px;
@@ -139,8 +133,6 @@
             }
             .btn-primary { background: #f1f5f9; color: #0f172a; }
             .btn-primary:hover { background: #e2e8f0; }
-            .btn-ghost { color: #f1f5f9; border-color: #334155; }
-            .btn-ghost:hover { border-color: #64748b; }
             .hint code { background: #0b1120; border-color: #1e293b; color: #a78bfa; }
         }
     </style>
@@ -169,7 +161,6 @@
 
         <div class="actions">
             <a class="btn btn-primary" href="https://github.com/reeyanto/minimvc#readme" target="_blank" rel="noopener noreferrer">Dokumentasi</a>
-            <a class="btn btn-ghost" href="https://github.com/reeyanto/minimvc" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
         </div>
 
         <p class="hint">Mulai membangun dari <code>app/route.php</code></p>

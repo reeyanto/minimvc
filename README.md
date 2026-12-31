@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.1-blue.svg" alt="Version 1.3.1"/>
+  <img src="https://img.shields.io/badge/version-1.3.2-blue.svg" alt="Version 1.3.2"/>
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License MIT"/>
 </p>
 

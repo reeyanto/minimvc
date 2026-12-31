@@ -1,0 +1,11 @@
+# Environment & secrets
+.env
+
+# Dependencies
+/vendor/
+
+# Logs
+mini.log
+
+# Composer lock (skeleton project; commit bila diinginkan)
+composer.lock

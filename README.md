@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.0-blue.svg" alt="Version 1.0.0"/>
+  <img src="https://img.shields.io/badge/version-1.0.1-blue.svg" alt="Version 1.0.1"/>
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License MIT"/>
 </p>
 
@@ -25,7 +25,8 @@ minimvc/
 │   ├── config/          # Konfigurasi aplikasi & database.php
 │   └── route.php        # Pengaturan routing aplikasi
 ├── public/              # Document root (index.php)
-├── .env                 # Konfigurasi kredensial lingkungan (Database MySQL)
+├── .env.example         # Template konfigurasi (copy menjadi .env)
+├── .env                 # Konfigurasi lokal (tidak ikut di-commit)
 ├── mini                 # CLI generator & migration tool
 └── composer.json
 ```
@@ -42,7 +43,14 @@ cd nama-proyek
 ```
 
 ### 1. Konfigurasi Environment (`.env`)
-Sesuaikan konfigurasi database MySQL/MariaDB Anda pada file `.env`:
+Salin template `.env.example` menjadi `.env`, lalu sesuaikan kredensial database MySQL/MariaDB Anda:
+```bash
+# Linux / macOS / Git Bash
+cp .env.example .env
+
+# Windows (PowerShell)
+copy .env.example .env
+```
 ```env
 DB_HOST=localhost
 DB_PORT=3306
@@ -50,8 +58,15 @@ DB_DATABASE=minimvc_db
 DB_USERNAME=root
 DB_PASSWORD=
 ```
+> File `.env` berisi kredensial dan **tidak ikut di-commit** (sudah masuk `.gitignore`).
 
-### 2. Menjalankan Migrasi Database
+### 2. Membuat Database
+Pastikan database yang ditunjuk `DB_DATABASE` sudah ada:
+```sql
+CREATE DATABASE IF NOT EXISTS minimvc_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+### 3. Menjalankan Migrasi Database
 Gunakan CLI `php mini` untuk membuat dan menjalankan migrasi tabel:
 ```bash
 # Membuat file migrasi tabel users
@@ -64,7 +79,7 @@ php mini migrate
 php mini migrate:fresh
 ```
 
-### 3. Menjalankan Server Pengembangan
+### 4. Menjalankan Server Pengembangan
 Arahkan *document root* web server Anda ke folder `public/`, atau jalankan server bawaan PHP:
 ```bash
 php -S localhost:8000 -t public

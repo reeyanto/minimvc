@@ -1,11 +1,11 @@
 # MiniMVC PHP Framework
 
 <p align="center">
-  <img src="minimvc.jpg" alt="MiniMVC Logo" width="200"/>
+  <img src="logo.svg" alt="MiniMVC Logo" width="200"/>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.2-blue.svg" alt="Version 1.3.2"/>
+  <img src="https://img.shields.io/badge/version-1.3.3-blue.svg" alt="Version 1.3.3"/>
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License MIT"/>
 </p>
 

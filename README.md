@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.1.0-blue.svg" alt="Version 1.1.0"/>
+  <img src="https://img.shields.io/badge/version-1.2.0-blue.svg" alt="Version 1.2.0"/>
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License MIT"/>
 </p>
 
@@ -93,6 +93,7 @@ Akses aplikasi di browser melalui `http://localhost:8000`.
 MiniMVC menyediakan perintah CLI instan untuk mempercepat pengembangan:
 ```bash
 php mini make:controller ProductController
+php mini make:controller ProductController --resource   # Kerangka CRUD lengkap, store/update sudah pakai Request
 php mini make:model Product
 php mini make:request ProductRequest
 php mini make:view products/index

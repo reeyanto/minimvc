@@ -28,6 +28,7 @@ if (!$command) {
     echo "========================================\n";
     echo "Usage:\n";
     echo "  php mini make:controller NamaController\n";
+    echo "  php mini make:controller NamaController --resource   # CRUD lengkap + validasi Request\n";
     echo "  php mini make:model NamaModel\n";
     echo "  php mini make:request NamaRequest\n";
     echo "  php mini make:view nama_view\n";
@@ -62,7 +63,64 @@ switch ($type) {
         $dir = $baseDir . '/app/controllers';
         if (!is_dir($dir)) mkdir($dir, 0777, true);
         $file = "$dir/{$name}.php";
-        $code = "<?php\nnamespace App\Controllers;\n\nuse MiniMvc\Cores\Controller;\n\nclass {$name} extends Controller {\n    public function index() {\n        // TODO: Implement index action\n    }\n}\n";
+        $isResource = in_array('--resource', array_slice($argv, 3), true);
+
+        if ($isResource) {
+            // Resource controller: kerangka CRUD lengkap.
+            // store/update memakai Request inti agar tetap 1 file;
+            // validasi gagal = otomatis response JSON 422 + berhenti.
+            $template = <<<'EOT'
+<?php
+namespace App\Controllers;
+
+use MiniMvc\Cores\Controller;
+use MiniMvc\Cores\Request;
+
+class {CLASS} extends Controller {
+    public function index() {
+        // TODO: Tampilkan daftar data
+    }
+
+    public function create() {
+        // TODO: Tampilkan form tambah data
+    }
+
+    public function store(Request $request) {
+        // Gagal validasi? Otomatis response JSON 422 dan berhenti.
+        $data = $request->validate([
+            // 'name' => 'required|min:3',
+        ]);
+
+        // TODO: Simpan data baru, lalu redirect
+    }
+
+    public function show($id) {
+        // TODO: Tampilkan detail data
+    }
+
+    public function edit($id) {
+        // TODO: Tampilkan form ubah data
+    }
+
+    public function update(Request $request, $id) {
+        // Gagal validasi? Otomatis response JSON 422 dan berhenti.
+        $data = $request->validate([
+            // 'name' => 'required|min:3',
+        ]);
+
+        // TODO: Perbarui data, lalu redirect
+    }
+
+    public function destroy($id) {
+        // TODO: Hapus data, lalu redirect
+    }
+}
+EOT;
+            $code = str_replace('{CLASS}', $name, $template);
+        } else {
+            $code = "<?php\nnamespace App\\Controllers;\n\nuse MiniMvc\\Cores\\Controller;\n\nclass {$name} extends Controller {\n    public function index() {\n        // TODO: Implement index action\n    }\n}\n";
+        }
+
         file_put_contents($file, $code);
         echo "✅ Controller [$name] created successfully at app/controllers/{$name}.php\n";
         break;

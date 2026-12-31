@@ -71,7 +71,7 @@ switch ($type) {
         $dir = $baseDir . '/app/model';
         if (!is_dir($dir)) mkdir($dir, 0777, true);
         $file = "$dir/{$name}.php";
-        $tableName = strtolower($name) . 's';
+        $tableName = resolveTableName($name);
         $code = "<?php\nnamespace App\Models;\n\nuse MiniMvc\Cores\Model;\n\nclass {$name} extends Model {\n    protected static string \$table = '{$tableName}';\n}\n";
         file_put_contents($file, $code);
         echo "✅ Model [$name] created successfully at app/model/{$name}.php\n";
@@ -113,7 +113,7 @@ switch ($type) {
         
         $tableName = 'table_name';
         if (preg_match('/Create([a-zA-Z]+)Table/', $name, $matches)) {
-            $tableName = strtolower($matches[1]) . 's';
+            $tableName = resolveTableName($matches[1]);
         }
 
         $code = <<<EOT
@@ -142,6 +142,13 @@ EOT;
     default:
         echo "❌ Unknown type [$type].\n";
         break;
+}
+
+// Nama yang sudah berakhiran 's' dianggap plural (mis. Students -> students),
+// nama singular ditambah 's' (mis. Student -> students).
+function resolveTableName(string $name): string {
+    $base = strtolower($name);
+    return str_ends_with($base, 's') ? $base : $base . 's';
 }
 
 function runMigrations(string $baseDir, bool $fresh = false) {

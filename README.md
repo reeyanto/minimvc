@@ -126,6 +126,7 @@ class StoreUserRequest extends Request {
     }
 }
 ```
+> **Cara pemakaian:** Form Request *tidak* ter-inject otomatis ke controller (Router hanya meng-inject class `MiniMvc\Cores\Request` inti). Panggil manual dari controller: `$data = (new StoreUserRequest)->handleValidation();` — atau lebih simpel, type-hint `Request` pada method controller lalu panggil `$request->validate([...])` langsung seperti contoh CRUD di bawah.
 
 ### 3. Operasi CRUD di Controller (`app/controllers/`)
 ```php

@@ -131,6 +131,7 @@ class StoreUserRequest extends Request {
 ```php
 namespace App\Controllers;
 use MiniMvc\Cores\Controller;
+use MiniMvc\Cores\Request;
 use App\Models\User;
 
 class UserController extends Controller {
@@ -143,10 +144,17 @@ class UserController extends Controller {
         $this->view('users/show', ['user' => $user]);
     }
 
-    public function store() {
+    public function store(Request $request) {
+        // Validasi gagal? Otomatis response JSON 422 + berhenti.
+        // Berhasil? Mengembalikan seluruh data request.
+        $data = $request->validate([
+            'name'  => 'required|min:3',
+            'email' => 'required|email'
+        ]);
+
         User::create([
-            'name' => $_POST['name'],
-            'email' => $_POST['email']
+            'name'  => $data['name'],
+            'email' => $data['email']
         ]);
         $this->redirect('/users');
     }

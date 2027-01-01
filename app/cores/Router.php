@@ -5,11 +5,28 @@ class Router {
     private static array $routes = [];
 
     public static function get(string $path, $handler, array $middlewares = []): void {
-        self::$routes['GET'][$path] = ['handler' => $handler, 'middlewares' => $middlewares];
+        self::add('GET', $path, $handler, $middlewares);
     }
 
     public static function post(string $path, $handler, array $middlewares = []): void {
-        self::$routes['POST'][$path] = ['handler' => $handler, 'middlewares' => $middlewares];
+        self::add('POST', $path, $handler, $middlewares);
+    }
+
+    /** Sejak v1.4.0: REST verbs penuh (PUT/PATCH/DELETE). */
+    public static function put(string $path, $handler, array $middlewares = []): void {
+        self::add('PUT', $path, $handler, $middlewares);
+    }
+
+    public static function patch(string $path, $handler, array $middlewares = []): void {
+        self::add('PATCH', $path, $handler, $middlewares);
+    }
+
+    public static function delete(string $path, $handler, array $middlewares = []): void {
+        self::add('DELETE', $path, $handler, $middlewares);
+    }
+
+    private static function add(string $method, string $path, $handler, array $middlewares): void {
+        self::$routes[$method][$path] = ['handler' => $handler, 'middlewares' => $middlewares];
     }
 
     public static function dispatch(): void {

@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.3-blue.svg" alt="Version 1.3.3"/>
+  <img src="https://img.shields.io/badge/version-1.4.0-blue.svg" alt="Version 1.4.0"/>
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License MIT"/>
 </p>
 
@@ -111,6 +111,10 @@ use MiniMvc\Cores\Router;
 use App\Controllers\HomeController;
 
 Router::get('/', [HomeController::class, 'index']);
+Router::post('/items', [ItemController::class, 'store']);
+Router::put('/items/{id}', [ItemController::class, 'update']);
+Router::patch('/items/{id}', [ItemController::class, 'updatePartial']);
+Router::delete('/items/{id}', [ItemController::class, 'destroy']);
 ```
 
 ### 2. Request Validation (`app/requests/`)
@@ -131,6 +135,7 @@ class StoreUserRequest extends Request {
     }
 }
 ```
+> **Sejak v1.4.0**, Router mendukung verbs REST penuh (`put`/`patch`/`delete`) dan `Controller::json()` mengirim respons JSON terformat rapi (pretty print + karakter non-ASCII & slash tanpa escape).
 > **Sejak v1.1.0**, Form Request otomatis divalidasi saat di-inject ke controller — cukup type-hint class-nya pada argumen method (lihat contoh CRUD di bawah). Bila validasi gagal, controller tidak dieksekusi. **Sejak v1.3.0** respons kegagalan bersifat kontekstual:
 > - Client JSON/AJAX (header `Accept: application/json` atau `X-Requested-With: XMLHttpRequest`) menerima **JSON 422** berisi `errors` — cocok untuk API/fetch.
 > - Submit form HTML biasa di-**redirect balik** ke halaman form (header `Referer`) dengan `errors` dan `old` (input lama) tersimpan di session flash.

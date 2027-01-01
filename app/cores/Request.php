@@ -2,12 +2,23 @@
 namespace MiniMvc\Cores;
 
 class Request {
+    /** Override input programatik (diisi via merge(), sejak v1.5.0). */
+    private array $merged = [];
+
     public function getMethod(): string {
         return $_SERVER['REQUEST_METHOD'];
     }
 
     public function all(): array {
-        return array_merge($_GET, $_POST, $this->jsonBody());
+        return array_merge($_GET, $_POST, $this->jsonBody(), $this->merged);
+    }
+
+    /**
+     * Tambahkan/override nilai input secara programatik sebelum validate()
+     * (mis. slug yang digenerate otomatis). Sejak v1.5.0.
+     */
+    public function merge(array $data): void {
+        $this->merged = array_merge($this->merged, $data);
     }
 
     public function input(string $key, $default = null) {
@@ -27,17 +38,58 @@ class Request {
 
         foreach ($rules as $field => $ruleString) {
             $ruleList = explode('|', $ruleString);
+
+            // nullable: lewati semua rule lain bila nilai kosong (sejak v1.5.0).
+            if (in_array('nullable', $ruleList, true) && empty($data[$field])) {
+                continue;
+            }
+
             foreach ($ruleList as $rule) {
+                if ($rule === 'nullable') {
+                    continue;
+                }
                 if ($rule === 'required' && empty($data[$field])) {
-                    $errors[$field][] = "Field $field wajib diisi.";
+                    $errors[$field][] = "The $field field is required.";
                 }
                 if ($rule === 'email' && !empty($data[$field]) && !filter_var($data[$field], FILTER_VALIDATE_EMAIL)) {
-                    $errors[$field][] = "Format email tidak valid.";
+                    $errors[$field][] = "The $field must be a valid email address.";
                 }
                 if (str_starts_with($rule, 'min:')) {
                     $min = (int) explode(':', $rule)[1];
                     if (!empty($data[$field]) && strlen($data[$field]) < $min) {
-                        $errors[$field][] = "Field $field minimal $min karakter.";
+                        $errors[$field][] = "The $field must be at least $min characters.";
+                    }
+                }
+                // Sejak v1.5.0: numeric, in:, unique:, exists:
+                if ($rule === 'numeric' && !empty($data[$field]) && !is_numeric($data[$field])) {
+                    $errors[$field][] = "The $field must be a number.";
+                }
+                if (str_starts_with($rule, 'in:')) {
+                    $allowed = explode(',', substr($rule, 3));
+                    if (!empty($data[$field]) && !in_array($data[$field], $allowed, true)) {
+                        $errors[$field][] = "The selected $field is invalid.";
+                    }
+                }
+                if (str_starts_with($rule, 'unique:')) {
+                    [$table, $column, $except] = array_pad(explode(',', substr($rule, 7)), 3, null);
+                    if (!empty($data[$field])) {
+                        $qb = new QueryBuilder(Database::getInstance(), $table);
+                        $qb->where($column, '=', $data[$field]);
+                        if ($except !== null && $except !== '') {
+                            $qb->where('id', '!=', $except);
+                        }
+                        if ($qb->first()) {
+                            $errors[$field][] = "The $field has already been taken.";
+                        }
+                    }
+                }
+                if (str_starts_with($rule, 'exists:')) {
+                    [$table, $column] = array_pad(explode(',', substr($rule, 7)), 2, 'id');
+                    if (!empty($data[$field])) {
+                        $qb = new QueryBuilder(Database::getInstance(), $table);
+                        if (!$qb->where($column, '=', $data[$field])->first()) {
+                            $errors[$field][] = "The selected $field is invalid.";
+                        }
                     }
                 }
             }

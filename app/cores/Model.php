@@ -15,6 +15,19 @@ abstract class Model {
         return new QueryBuilder(Database::getInstance(), static::getTable());
     }
 
+    /**
+     * Proxy statis ke QueryBuilder: User::where(...), Entry::orderBy(...),
+     * Role::whereIn(...), dst. - mengembalikan QueryBuilder agar bisa
+     * dirantai sampai terminal method (get/first/count).
+     */
+    public static function __callStatic(string $method, array $arguments) {
+        $query = static::query();
+        if (method_exists($query, $method)) {
+            return $query->$method(...$arguments);
+        }
+        throw new \BadMethodCallException("Method [$method] not found on [" . static::class . "].");
+    }
+
     public static function all(): array {
         return static::query()->get();
     }

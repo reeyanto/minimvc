@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.6.0-blue.svg" alt="Version 1.6.0"/>
+  <img src="https://img.shields.io/badge/version-1.7.0-blue.svg" alt="Version 1.7.0"/>
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License MIT"/>
 </p>
 
@@ -135,6 +135,7 @@ class StoreUserRequest extends Request {
     }
 }
 ```
+> **Sejak v1.7.0**, model mendukung pemanggilan QueryBuilder secara statis - `User::where(...)`, `Entry::whereIn(...)`, `Role::orderBy(...)` - tanpa `Model::query()` manual; hasilnya QueryBuilder yang bisa dirantai sampai `get()`/`first()`/`count()`.
 > **Sejak v1.6.0**, `QueryBuilder` kini mendukung `orWhere`, `orWhereRaw`, `whereRaw`, `whereIn`, `count()`, `offset()`, dan `groupBy()` — query kompleks (pencarian multi-kolom, paginasi, agregasi) tidak perlu lagi menembus SQL mentah.
 > **Sejak v1.5.0**, `validate()` mendukung rule baru: `nullable`, `numeric`, `in:a,b,c`, `unique:table,column` (opsional `,exceptId`), `exists:table,column` — dengan pesan error berbahasa Inggris. Juga tersedia `Request::merge()` untuk override input programatik sebelum validasi.
 > **Sejak v1.4.0**, Router mendukung verbs REST penuh (`put`/`patch`/`delete`) dan `Controller::json()` mengirim respons JSON terformat rapi (pretty print + karakter non-ASCII & slash tanpa escape).

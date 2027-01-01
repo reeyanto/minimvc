@@ -9,8 +9,16 @@ class Database {
 
     public static function getInstance(): PDO {
         if (self::$instance === null) {
-            $configPath = __DIR__ . '/../config/database.php';
-            $config = file_exists($configPath) ? require $configPath : [
+            // Dipasang sebagai dependensi composer (vendor/<vendor>/<pkg>/app/cores):
+            // config mengarah ke root proyek pemakai; fallback untuk skeleton standalone.
+            $configPath = null;
+            foreach ([
+                __DIR__ . '/../../../app/config/database.php',
+                __DIR__ . '/../config/database.php',
+            ] as $candidate) {
+                if (file_exists($candidate)) { $configPath = $candidate; break; }
+            }
+            $config = $configPath ? require $configPath : [
                 'host' => 'localhost',
                 'port' => '3306',
                 'database' => 'test',

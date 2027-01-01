@@ -4,8 +4,17 @@ namespace MiniMvc\Cores;
 abstract class Controller {
     protected function view(string $viewName, array $data = []): void {
         extract($data);
-        $viewFile = __DIR__ . "/../views/" . $viewName . ".php";
-        if (file_exists($viewFile)) {
+        // Project root: 5 level di atas app/cores saat terpasang sebagai
+        // dependensi (vendor/<vendor>/<pkg>), atau 1 level untuk skeleton.
+        $candidates = [
+            __DIR__ . "/../../../../../app/views/",
+            __DIR__ . "/../views/",
+        ];
+        $viewFile = null;
+        foreach ($candidates as $dir) {
+            if (file_exists($dir . $viewName . ".php")) { $viewFile = $dir . $viewName . ".php"; break; }
+        }
+        if ($viewFile !== null) {
             require_once $viewFile;
         } else {
             throw new \RuntimeException("View [$viewName] not found.");

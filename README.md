@@ -136,7 +136,7 @@ class StoreUserRequest extends Request {
 }
 ```
 > **Sejak v1.6.0**, `QueryBuilder` kini mendukung `orWhere`, `orWhereRaw`, `whereRaw`, `whereIn`, `count()`, `offset()`, dan `groupBy()` — query kompleks (pencarian multi-kolom, paginasi, agregasi) tidak perlu lagi menembus SQL mentah.
-Sejak v1.5.0**, `validate()` mendukung rule baru: `nullable`, `numeric`, `in:a,b,c`, `unique:table,column` (opsional `,exceptId`), `exists:table,column` — dengan pesan error berbahasa Inggris. Juga tersedia `Request::merge()` untuk override input programatik sebelum validasi.
+> **Sejak v1.5.0**, `validate()` mendukung rule baru: `nullable`, `numeric`, `in:a,b,c`, `unique:table,column` (opsional `,exceptId`), `exists:table,column` — dengan pesan error berbahasa Inggris. Juga tersedia `Request::merge()` untuk override input programatik sebelum validasi.
 > **Sejak v1.4.0**, Router mendukung verbs REST penuh (`put`/`patch`/`delete`) dan `Controller::json()` mengirim respons JSON terformat rapi (pretty print + karakter non-ASCII & slash tanpa escape).
 > **Sejak v1.1.0**, Form Request otomatis divalidasi saat di-inject ke controller — cukup type-hint class-nya pada argumen method (lihat contoh CRUD di bawah). Bila validasi gagal, controller tidak dieksekusi. **Sejak v1.3.0** respons kegagalan bersifat kontekstual:
 > - Client JSON/AJAX (header `Accept: application/json` atau `X-Requested-With: XMLHttpRequest`) menerima **JSON 422** berisi `errors` — cocok untuk API/fetch.

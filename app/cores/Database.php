@@ -13,7 +13,7 @@ class Database {
             // config mengarah ke root proyek pemakai; fallback untuk skeleton standalone.
             $configPath = null;
             foreach ([
-                __DIR__ . '/../../../app/config/database.php',
+                __DIR__ . '/../../../../../app/config/database.php',
                 __DIR__ . '/../config/database.php',
             ] as $candidate) {
                 if (file_exists($candidate)) { $configPath = $candidate; break; }
